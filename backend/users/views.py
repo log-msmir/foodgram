@@ -208,9 +208,9 @@ class ShoppingCartAPIView(APIView):
         cart = (
             Ingredient.objects.filter(
                 recipes__recipe__shopping_cart__user=request.user)
-                .annotate(
-                    amount=Sum(F('recipes__amount'))
-                ).order_by('-amount')
+            .annotate(
+                amount=Sum(F('recipes__amount'))
+            ).order_by('-amount')
         )
         html = render_to_string(
             'shopping_cart/cart_template.html', {'cart': cart}
