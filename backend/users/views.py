@@ -43,13 +43,19 @@ class UserViewSet(
             return UserRegistrationSerializer
         return UserSerializer
 
-    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated]
+    @action(
+            detail=False,
+            methods=['get'],
+            permission_classes=[IsAuthenticated]
     )
     def me(self, request):
         serializer = self.get_serializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    @action(detail=False, methods=['put'], url_path='me/avatar',
+    @action(
+            detail=False,
+            methods=['put'],
+            url_path='me/avatar',
             permission_classes=[IsAuthenticated]
     )
     def me_avatar(self, request):
@@ -65,7 +71,9 @@ class UserViewSet(
         user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(detail=False, methods=['post'],
+    @action(
+            detail=False,
+            methods=['post'],
             permission_classes=[IsAuthenticated]
     )
     def set_password(self, request):
@@ -120,8 +128,10 @@ class UserSubscribeAPIView(APIView):
         follower, following = request.user, self.get_following_user()
         if follower == following:
             raise ValidationError('Вы не можете подписываться на самого себя')
-        if Subscription.objects.filter(
-            follower=follower, following=following).exists():
+        if (
+            Subscription.objects.filter(follower=follower,following=following)
+            .exists()
+        ):
             raise ValidationError(f'Вы уже подписаны на: {following}')
 
         Subscription.objects.create(
@@ -169,7 +179,7 @@ class UserFavouriteAPIView(APIView):
                 favorite_recipe.recipe, context={'request': request}
             ).data,
             status=status.HTTP_201_CREATED)
-    
+
     def delete(self, request, id):
         try:
             favorite_recipe = (
@@ -198,11 +208,12 @@ class ShoppingCartAPIView(APIView):
         cart = (
             Ingredient.objects.filter(
                 recipes__recipe__shopping_cart__user=request.user)
-                .annotate(amount=Sum(F('recipes__amount'))).order_by('-amount')
-            )
+                .annotate(amount=Sum(F('recipes__amount')))
+                .order_by('-amount')
+        )
         html = render_to_string(
             'shopping_cart/cart_template.html', {'cart': cart}
-            )
+        )
         response = http.HttpResponse(content_type='application/pdf')
         filename = f'filename=Shopping_cart_{request.user.username}.pdf'
         response['Content-Disposition'] = (

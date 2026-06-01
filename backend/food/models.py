@@ -35,7 +35,6 @@ class Recipe(models.Model):
         max_length=22, null=True, blank=True, verbose_name='Короткая ссылка'
     )
 
-
     class Meta:
         verbose_name = 'Рецепт'
         verbose_name_plural = 'Рецепты'
@@ -107,7 +106,7 @@ class RecipeIngredient(models.Model):
                 name='%(app_label)s_%(class)s_unique_recipe_and_ingredient'
             ),
         ]
-    
+
     def __str__(self):
         return f'{self.recipe.name} - ингредиент № {self.ingredient.pk}'
 
@@ -116,10 +115,12 @@ class Tag(models.Model):
     """Модель тега."""
 
     name = models.CharField(
-        max_length=settings.TAG_NAME_MAX_LENGTH, unique=True, verbose_name='Тег'
+        max_length=settings.TAG_NAME_MAX_LENGTH, unique=True,
+        verbose_name='Тег'
     )
     slug = models.SlugField(
-        max_length=settings.TAG_SLUG_MAX_LENGTH, unique=True, verbose_name='Слаг'
+        max_length=settings.TAG_SLUG_MAX_LENGTH, unique=True,
+        verbose_name='Слаг'
     )
 
     class Meta:
@@ -128,7 +129,7 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
-    
+
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name)

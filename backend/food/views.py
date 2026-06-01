@@ -73,8 +73,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
             Recipe.objects.annotate(
                 is_in_shopping_cart=is_in_shopping_cart,
                 is_favorited=is_favorited)
-                .select_related('author')
-                .prefetch_related(
+                .select_related('author').prefetch_related(
                 Prefetch(
                     'tags', queryset=RecipeTag.objects.select_related('tag')
                 ),
@@ -98,8 +97,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
             recipe.save()
         return Response(
             {'short-link': request.build_absolute_uri(
-                f'/s/{recipe.short_link}')
-            },
+                f'/s/{recipe.short_link}')},
             status=status.HTTP_200_OK)
 
 
