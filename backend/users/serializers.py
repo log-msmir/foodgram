@@ -6,7 +6,9 @@ from .models import Subscription
 from core.fields import Base64ImageField
 from food.models import Ingredient
 
+
 User = get_user_model()
+
 
 class UserSerializer(serializers.ModelSerializer):
     """Сериализатор модели пользователя."""
@@ -16,11 +18,11 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            'email', 'id', 'username', 'first_name', 'last_name', 
+            'email', 'id', 'username', 'first_name', 'last_name',
             'is_subscribed', 'avatar',
         )
         read_only_fields = ('id', 'email')
-    
+
     def get_is_subscribed(self, obj):
         user = self.context.get('request').user
         if user.is_authenticated:
@@ -45,9 +47,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         password = validated_data.pop('password')
-        user = User.objects.create_user(
-             **validated_data, password=password
-        )
+        user = User.objects.create_user(**validated_data, password=password)
         return user
 
 
@@ -64,7 +64,7 @@ class PasswordChangeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('current_password', 'new_password')
-    
+
     def validate(self, data):
         data = super().validate(data)
         if data['current_password'] == data['new_password']:
@@ -110,7 +110,7 @@ class UserSubscriptionSerializer(serializers.ModelSerializer):
         model = User
         fields = (
             'email', 'id', 'username', 'first_name', 'last_name',
-            'is_subscribed', 'recipes',  'avatar', 'recipes_count',
+            'is_subscribed', 'recipes', 'avatar', 'recipes_count',
         )
 
     def get_recipes(self, obj):

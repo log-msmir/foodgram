@@ -13,7 +13,7 @@ from users.models import User
 
 class Command(BaseCommand):
     """Комманда для загрузки начальных данных в БД."""
-    
+
     help = 'Импорт данных из CSV'
     FIRST_USER_ID = 10
     SECOND_USER_ID = 11
@@ -46,7 +46,7 @@ class Command(BaseCommand):
         second_user.set_password(password)
         second_user.save()
         self.stdout.write('✅ Users')
-    
+
     def import_ingredients(self, path):
         with open(f'{path}/ingredients.csv', encoding='utf-8') as file:
             for row in csv.DictReader(file):
@@ -81,7 +81,7 @@ class Command(BaseCommand):
                 }
                 RecipeIngredient.objects.get_or_create(**data)
         self.stdout.write('✅ RecipeIngredient')
-    
+
     def create_tags(self):
         for tag in self.TAGS:
             Tag.objects.get_or_create(name=tag)

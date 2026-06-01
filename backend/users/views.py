@@ -1,6 +1,6 @@
 from django import http
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Exists, F, Prefetch, Sum 
+from django.db.models import Count, Exists, F, Prefetch, Sum
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils.encoding import escape_uri_path
@@ -43,15 +43,13 @@ class UserViewSet(
             return UserRegistrationSerializer
         return UserSerializer
 
-    @action(
-            detail=False, methods=['get'], permission_classes=[IsAuthenticated]
+    @action(detail=False, methods=['get'], permission_classes=[IsAuthenticated]
     )
     def me(self, request):
         serializer = self.get_serializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    @action(
-            detail=False, methods=['put'], url_path='me/avatar',
+    @action(detail=False, methods=['put'], url_path='me/avatar',
             permission_classes=[IsAuthenticated]
     )
     def me_avatar(self, request):
@@ -67,8 +65,8 @@ class UserViewSet(
         user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    @action(
-            detail=False, methods=['post'], permission_classes=[IsAuthenticated]
+    @action(detail=False, methods=['post'],
+            permission_classes=[IsAuthenticated]
     )
     def set_password(self, request):
         serializer = self.get_serializer(
@@ -109,7 +107,7 @@ class UserSubscribeAPIView(APIView):
         if self.kwargs.get('id') is not None:
             return queryset.get(following__following=self.get_following_user())
         return queryset
-    
+
     def get(self, request):
         queryset = self.get_queryset()
         paginator = self.pagination_class()
@@ -123,10 +121,9 @@ class UserSubscribeAPIView(APIView):
         if follower == following:
             raise ValidationError('Вы не можете подписываться на самого себя')
         if Subscription.objects.filter(
-            follower=follower, following=following
-            ).exists():
+            follower=follower, following=following).exists():
             raise ValidationError(f'Вы уже подписаны на: {following}')
-        
+
         Subscription.objects.create(
             follower=follower, following=following
         )
@@ -134,7 +131,7 @@ class UserSubscribeAPIView(APIView):
             self.get_queryset(), context={'request': request}
         )
         return Response(serializer.data, status=status.HTTP_201_CREATED)
-    
+
     def delete(self, request, id):
         try:
             subscription = (
@@ -171,8 +168,7 @@ class UserFavouriteAPIView(APIView):
             RecipeCompactSerializer(
                 favorite_recipe.recipe, context={'request': request}
             ).data,
-            status=status.HTTP_201_CREATED
-        )
+            status=status.HTTP_201_CREATED)
     
     def delete(self, request, id):
         try:
@@ -202,17 +198,15 @@ class ShoppingCartAPIView(APIView):
         cart = (
             Ingredient.objects.filter(
                 recipes__recipe__shopping_cart__user=request.user)
-                .annotate(amount=Sum(F('recipes__amount')))
-                .order_by('-amount')
-        )
+                .annotate(amount=Sum(F('recipes__amount'))).order_by('-amount')
+            )
         html = render_to_string(
             'shopping_cart/cart_template.html', {'cart': cart}
             )
         response = http.HttpResponse(content_type='application/pdf')
         filename = f'filename=Shopping_cart_{request.user.username}.pdf'
         response['Content-Disposition'] = (
-            f'attachment; filename="{escape_uri_path(filename)}"'
-        )
+            f'attachment; filename="{escape_uri_path(filename)}"')
         weasyprint.HTML(string=html).write_pdf(response)
         return response
 

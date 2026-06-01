@@ -2,12 +2,12 @@ from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.contrib.auth import get_user_model
-from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from pytils.translit import slugify
 
 
 User = get_user_model()
+
 
 class Recipe(models.Model):
     """Модель рецепта."""
@@ -39,10 +39,10 @@ class Recipe(models.Model):
     class Meta:
         verbose_name = 'Рецепт'
         verbose_name_plural = 'Рецепты'
-    
+
     def __str__(self):
         return self.name
-    
+
 
 class Ingredient(models.Model):
     """Модель ингредиента."""

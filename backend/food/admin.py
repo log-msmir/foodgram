@@ -2,11 +2,14 @@ from django.contrib import admin
 
 from .models import RecipeTag, RecipeIngredient, Recipe, Tag, Ingredient
 
+
 class TagInLine(admin.TabularInline):
     model = RecipeTag
 
+
 class IngredientInLine(admin.TabularInline):
     model = RecipeIngredient
+
 
 @admin.register(Recipe)
 class RecipeAdmin(admin.ModelAdmin):
@@ -17,6 +20,7 @@ class RecipeAdmin(admin.ModelAdmin):
     search_fields = ('name',)
     inlines = (TagInLine, IngredientInLine)
 
+
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'slug')
@@ -24,6 +28,7 @@ class TagAdmin(admin.ModelAdmin):
     list_editable = ('slug',)
     prepopulated_fields = {'slug': ('name',)}
     search_fields = ('name', 'slug')
+
 
 @admin.register(Ingredient)
 class IngredientAdmin(admin.ModelAdmin):

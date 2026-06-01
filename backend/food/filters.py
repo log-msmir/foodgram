@@ -16,12 +16,12 @@ class IngredientFilter(rest_framework.FilterSet):
     class Meta:
         model = Ingredient
         fields = ('name',)
-    
+
     def name_filter(self, queryset, name, value):
         if value:
-            queryset = queryset.filter(
-                name__istartswith=value
-                ).order_by('name')
+            queryset = (
+                queryset.filter(name__istartswith=value).order_by('name')
+            )
         return queryset
 
 
@@ -43,8 +43,10 @@ class RecipeFilter(rest_framework.FilterSet):
 
     def filter_tags(self, queryset, name, value):
         if value:
-            recipe_ids = RecipeTag.objects.filter(
-                tag__in=value
-                ).values_list('recipe_id', flat=True)
+            recipe_ids = (
+                RecipeTag.objects.filter(
+                    tag__in=value
+                    ).values_list('recipe_id', flat=True)
+            )
             return queryset.filter(id__in=recipe_ids)
         return queryset

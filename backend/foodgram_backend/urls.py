@@ -1,13 +1,12 @@
 from django.conf import settings
 from django.contrib import admin
-from django.urls import path, include, re_path
+from django.urls import path, include
 
 from food.views import RecipeShortLinkView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
-    #re_path(r'^s/(?P<short_path>[^/]+)/?$', RecipeShortLinkView.as_view()),
     path('s/<short_path>/', RecipeShortLinkView.as_view())
 ]
 

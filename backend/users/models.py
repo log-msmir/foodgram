@@ -57,7 +57,7 @@ class Subscription(models.Model):
                 condition=~models.Q(follower=models.F('following'))
             )
         ]
-    
+
     def __str__(self):
         return ''
 
@@ -70,8 +70,8 @@ class Favourite(models.Model):
         verbose_name='Пользователи'
     )
     recipe = models.ForeignKey(
-        'food.Recipe', related_name='users_favorites', on_delete=models.CASCADE,
-        verbose_name='Рецепты'
+        'food.Recipe', related_name='users_favorites',
+        on_delete=models.CASCADE, verbose_name='Рецепты'
     )
 
     class Meta:
@@ -84,7 +84,7 @@ class Favourite(models.Model):
                 name='%(app_label)s_%(class)s_unique_favourite'
             ),
         ]
-    
+
     def __str__(self):
         return ''
 
@@ -110,7 +110,6 @@ class ShoppingCart(models.Model):
                 name='%(app_label)s_%(class)s_unique_favourite'
             ),
         ]
-    
+
     def __str__(self):
         return ''
-

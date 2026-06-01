@@ -102,7 +102,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         serializer_data['is_favorited'] = False
         serializer_data['is_in_shopping_cart'] = False
         return serializer_data
-    
+
     def validate(self, data):
         data = super().validate(data)
         ingredients = data.get('ingredients')
@@ -110,7 +110,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         if not ingredients:
             raise serializers.ValidationError(
                 {'ingredients': 'Поле является обязательным'}
-            ) 
+            )
         ingredients = [
             ingredient.get('ingredient') for ingredient in ingredients
         ]
@@ -122,7 +122,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'tags': 'Поле является обязательным'}
             )
-        tags =  data.get('tags')
+        tags = data.get('tags')
         if len(tags) > len(set(tags)):
             raise serializers.ValidationError(
                 {'tags': 'Обнаружены дубликаты тегов в запросе'}

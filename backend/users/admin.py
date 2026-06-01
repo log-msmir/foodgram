@@ -54,9 +54,9 @@ class UserAdmin(BaseUserAdmin):
         ('Группы пользователя', {
             'fields': (
                 'is_active', 'groups')
-            }),
+        }),
         ('Список покупок', {
-        'fields': ('shopping_cart',)
+            'fields': ('shopping_cart',)
         }),
     )
     readonly_fields = (
@@ -69,10 +69,10 @@ class UserAdmin(BaseUserAdmin):
         cart = Ingredient.objects.filter(
             recipes__recipe__shopping_cart__user=obj
         ).annotate(amount=Sum('recipes__amount')).order_by('-amount')
-        
+
         if not cart:
             return "Нет ингредиентов"
-        
+
         return mark_safe(
             "<br>".join(
                 [f"{i.name} - {i.amount} {i.measurement_unit}" for i in cart]
@@ -83,7 +83,7 @@ class UserAdmin(BaseUserAdmin):
 
 @admin.register(Subscription)
 class SubscriptionAdmin(admin.ModelAdmin):
-    list_display =  list_display_links = ('id', 'follower', 'following')
+    list_display = list_display_links = ('id', 'follower', 'following')
     readonly_fields = ('follower', 'following')
     search_fields = ('follower__username', 'following__username')
 

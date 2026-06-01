@@ -49,7 +49,6 @@ class RecipeViewSet(viewsets.ModelViewSet):
     permission_classes = (IsOwnerOrReadOnlyAndAuthenticated,)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
-    
 
     def get_serializer_class(self):
         if self.action in ('create', 'partial_update'):
@@ -58,7 +57,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         if self.request.user.is_authenticated:
-            is_in_shopping_cart =  Exists(
+            is_in_shopping_cart = Exists(
                 ShoppingCart.objects.filter(
                     user=self.request.user, recipe=OuterRef('pk')
                 ))
@@ -72,10 +71,10 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
         return (
             Recipe.objects.annotate(
-            is_in_shopping_cart=is_in_shopping_cart,
-            is_favorited=is_favorited)
-            .select_related('author')
-            .prefetch_related(
+                is_in_shopping_cart=is_in_shopping_cart,
+                is_favorited=is_favorited)
+                .select_related('author')
+                .prefetch_related(
                 Prefetch(
                     'tags', queryset=RecipeTag.objects.select_related('tag')
                 ),
@@ -86,8 +85,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
                     )
                 )
             )
-            .order_by('-created_at')
-            )
+            .order_by('-created_at'))
 
     def perform_create(self, serializer):
         serializer.save(author=self.request.user)
@@ -102,8 +100,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
             {'short-link': request.build_absolute_uri(
                 f'/s/{recipe.short_link}')
             },
-            status=status.HTTP_200_OK
-        )
+            status=status.HTTP_200_OK)
 
 
 @method_decorator(csrf_exempt, name='dispatch')
@@ -115,6 +112,7 @@ class RecipeShortLinkView(View):
     def get(self, request, short_path):
         recipe = get_object_or_404(Recipe, short_link=short_path)
         return HttpResponse(
-            f'<meta http-equiv="refresh" content="0;url=/recipes/{recipe.id}/">',
+            '<meta http-equiv="refresh"'
+            f'content="0;url=/recipes/{recipe.id}/">',
             status=200
         )
