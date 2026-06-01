@@ -45,7 +45,7 @@ class RecipeFilter(rest_framework.FilterSet):
         if value:
             recipe_ids = (
                 RecipeTag.objects.filter(
-                    tag__in=value
-                    ).values_list('recipe_id', flat=True))
+                    tag__in=value).values_list('recipe_id', flat=True)
+            )
             return queryset.filter(id__in=recipe_ids)
         return queryset
