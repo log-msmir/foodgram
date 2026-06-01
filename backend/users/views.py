@@ -44,14 +44,18 @@ class UserViewSet(
         return UserSerializer
 
     @action(
-            detail=False, methods=['get'], permission_classes=[IsAuthenticated]
+        detail=False,
+        methods=['get'],
+        permission_classes=[IsAuthenticated],
     )
     def me(self, request):
         serializer = self.get_serializer(request.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @action(
-            detail=False, methods=['put'], url_path='me/avatar',
+            detail=False,
+            methods=['put'],
+            url_path='me/avatar',
             permission_classes=[IsAuthenticated]
     )
     def me_avatar(self, request):
@@ -68,7 +72,8 @@ class UserViewSet(
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
-            detail=False, methods=['post'],
+            detail=False,
+            methods=['post'],
             permission_classes=[IsAuthenticated]
     )
     def set_password(self, request):
