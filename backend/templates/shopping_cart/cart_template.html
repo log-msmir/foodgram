@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Список ингредиентов</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 2cm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'DejaVu Sans', Arial, sans-serif;
+            color: #000;
+            line-height: 1.5;
+            position: relative;
+        }
+        
+        .logo {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .logo img {
+        width: 235px;
+        height: auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            padding-top: 100px;
+            border-bottom: 2px solid #000;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            color: #000;
+            margin-bottom: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        thead th {
+            background-color: #000;
+            color: #fff;
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        thead th:first-child {
+            border-radius: 4px 0 0 0;
+        }
+        
+        thead th:last-child {
+            border-radius: 0 4px 0 0;
+        }
+        
+        tbody td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ccc;
+            font-size: 14px;
+            color: #000;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #f5f5f5;
+        }
+        
+        tbody tr:last-child td {
+            border-bottom: 2px solid #000;
+        }
+        
+        .ingredient-name {
+            font-weight: 500;
+            width: 50%;
+        }
+        
+        .measurement-unit {
+            color: #333;
+            width: 25%;
+        }
+        
+        .amount {
+            font-weight: 600;
+            width: 25%;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            text-align: right;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">
+        <img src="data:image/png;base64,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">
+    </div>
+    
+    <div class="header">
+        <h1>Список ингредиентов</h1>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>Название ингредиента</th>
+                <th>Количество</th>
+                <th>Единица измерения</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ingredient in cart %}
+            <tr>
+                <td class="ingredient-name">{{ ingredient.name|capfirst }}</td>
+                <td class="amount">{{ ingredient.amount }}</td>
+                <td class="measurement-unit">{{ ingredient.get_measurement_unit_display  }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="3" style="text-align: center; color: #999; padding: 30px;">
+                    Ингредиенты не добавлены
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    
+    <div class="footer">
+        Список подготовлен: {% now "d.m.Y" %}
+    </div>
+</body>
+</html>
