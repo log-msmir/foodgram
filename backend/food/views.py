@@ -72,8 +72,8 @@ class RecipeViewSet(viewsets.ModelViewSet):
         return (
             Recipe.objects.annotate(
                 is_in_shopping_cart=is_in_shopping_cart,
-                is_favorited=is_favorited)
-                .select_related('author').prefetch_related(
+                is_favorited=is_favorited).select_related('author')
+                .prefetch_related(
                     Prefetch(
                         'tags',
                         queryset=RecipeTag.objects.select_related('tag')
@@ -85,8 +85,8 @@ class RecipeViewSet(viewsets.ModelViewSet):
                                 'ingredient'
                             )
                         )
-                    )
-                ).order_by('-created_at')
+                    ))
+                .order_by('-created_at')
         )
 
     def perform_create(self, serializer):
