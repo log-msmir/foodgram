@@ -32,7 +32,7 @@ class RecipeFilter(rest_framework.FilterSet):
     is_favorited = django_filters.NumberFilter(lookup_expr='exact')
     is_in_shopping_cart = django_filters.NumberFilter(lookup_expr='exact')
     tags = django_filters.AllValuesMultipleFilter(
-        field_name='tags__tag__slug', conjoined=True
+        field_name='tags__tag__slug', conjoined=False
     )
 
     class Meta:
