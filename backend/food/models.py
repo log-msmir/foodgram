@@ -47,7 +47,7 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name
-    
+
     def generate_short_link(self):
         short_link = ''.join(
             random.choice(string.ascii_letters + string.digits) for _ in

@@ -176,7 +176,7 @@ class ShoppingCartAPIView(APIView):
 
     def post(self, request, id):
         serializer = ShoppingCartSerializer(
-            data={'user':request.user.pk, 'recipe': self.get_recipe().pk},
+            data={'user': request.user.pk, 'recipe': self.get_recipe().pk},
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)

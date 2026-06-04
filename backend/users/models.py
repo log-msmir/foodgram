@@ -1,9 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.db import models
-
-from users.validators import username_not_in_reserved_names
 
 
 class User(AbstractUser):
@@ -30,7 +27,7 @@ class User(AbstractUser):
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
         ordering = ('-id',)
-    
+
     def __str__(self):
         return self.username
 
@@ -63,7 +60,9 @@ class Subscription(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.follower.username} подписан на {self.following.username}'
+        return (
+            f'{self.follower.username} подписан на {self.following.username}'
+        )
 
 
 class Favourite(models.Model):

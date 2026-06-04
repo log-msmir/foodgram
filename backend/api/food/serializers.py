@@ -67,6 +67,7 @@ class RecipeDetailSerializer(serializers.ModelSerializer):
             ).data
         )
 
+
 class RecipeCompactSerializer(serializers.ModelSerializer):
     """Сериализатор сжатой информации по рецептам."""
 
@@ -130,7 +131,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
                 {'tags': 'Обнаружены дубликаты тегов в запросе'}
             )
         return data
-    
+
     def add_tags(self, instance, tags, update=False):
         if update:
             RecipeTag.objects.filter(recipe_id=instance.pk).delete()

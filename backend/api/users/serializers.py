@@ -86,7 +86,7 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             )
         if Subscription.objects.filter(
             follower_id=follower, following_id=following
-            ).exists():
+        ).exists():
             raise serializers.ValidationError(
                 f'Вы уже подписаны на: {following}'
             )
@@ -139,7 +139,9 @@ class ShoppingCartSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         user, recipe = data.get('user'), data.get('recipe')
-        if ShoppingCart.objects.filter(user_id=user, recipe_id=recipe).exists():
+        if ShoppingCart.objects.filter(
+            user_id=user, recipe_id=recipe
+        ).exists():
             raise serializers.ValidationError(
                 'Рецепт уже добавлен в корзину'
             )

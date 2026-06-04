@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 import django_filters
 from django_filters import rest_framework
 
-from food.models import Ingredient, Recipe, Tag
+from food.models import Ingredient, Recipe
 
 
 User = get_user_model()
@@ -38,4 +38,3 @@ class RecipeFilter(rest_framework.FilterSet):
     class Meta:
         model = Recipe
         fields = ('author', 'is_favorited', 'is_in_shopping_cart', 'tags')
-
