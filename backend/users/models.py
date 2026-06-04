@@ -10,15 +10,7 @@ class User(AbstractUser):
     """Модель пользователя."""
 
     email = models.EmailField(
-        max_length=settings.EMAIL_MAX_LENGTH, verbose_name='e-mail',
-        unique=True
-    )
-    username = models.CharField(
-        max_length=settings.USERNAME_MAX_LENGTH, unique=True,
-        validators=(
-            UnicodeUsernameValidator(), username_not_in_reserved_names
-        ),
-        verbose_name='Имя пользователя'
+        unique=True, verbose_name='e-mail'
     )
     first_name = models.CharField(
         max_length=settings.FIRST_NAME_MAX_LENGTH, verbose_name='Имя'
@@ -30,6 +22,17 @@ class User(AbstractUser):
         upload_to='users_images/%Y/%m/%d', verbose_name='Аватар',
         blank=True
     )
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ('username', 'first_name', 'last_name')
+
+    class Meta:
+        verbose_name = 'Пользователь'
+        verbose_name_plural = 'Пользователи'
+        ordering = ('-id',)
+    
+    def __str__(self):
+        return self.username
 
 
 class Subscription(models.Model):
@@ -47,6 +50,7 @@ class Subscription(models.Model):
     class Meta:
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
+        ordering = ('-id',)
         constraints = [
             models.UniqueConstraint(
                 fields=('follower', 'following'),
@@ -59,7 +63,7 @@ class Subscription(models.Model):
         ]
 
     def __str__(self):
-        return ''
+        return f'{self.follower.username} подписан на {self.following.username}'
 
 
 class Favourite(models.Model):
@@ -77,7 +81,7 @@ class Favourite(models.Model):
     class Meta:
         verbose_name = 'Избранное'
         verbose_name_plural = 'Избранные'
-        unique_together = ('user', 'recipe')
+        ordering = ('-id',)
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'recipe'),
@@ -86,7 +90,7 @@ class Favourite(models.Model):
         ]
 
     def __str__(self):
-        return ''
+        return f'{self.recipe.name} в избранном у {self.user.username}'
 
 
 class ShoppingCart(models.Model):
@@ -104,6 +108,7 @@ class ShoppingCart(models.Model):
     class Meta:
         verbose_name = 'Список покупок'
         verbose_name_plural = 'Списки покупок'
+        ordering = ('-id',)
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'recipe'),
@@ -112,4 +117,4 @@ class ShoppingCart(models.Model):
         ]
 
     def __str__(self):
-        return ''
+        return f'{self.recipe.name} в корзине у {self.user.username}'

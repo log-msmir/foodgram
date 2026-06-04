@@ -2,8 +2,8 @@ from django.contrib.auth import get_user_model
 import django_filters
 from django_filters import rest_framework
 
+from food.models import Ingredient, Recipe, Tag
 
-from .models import Ingredient, Recipe, Tag, RecipeTag
 
 User = get_user_model()
 
@@ -31,21 +31,11 @@ class RecipeFilter(rest_framework.FilterSet):
     author = django_filters.ModelChoiceFilter(queryset=User.objects.all())
     is_favorited = django_filters.NumberFilter(lookup_expr='exact')
     is_in_shopping_cart = django_filters.NumberFilter(lookup_expr='exact')
-    tags = django_filters.ModelMultipleChoiceFilter(
-        queryset=Tag.objects.all(),
-        method='filter_tags',
-        to_field_name='slug',
+    tags = django_filters.AllValuesMultipleFilter(
+        field_name='tags__tag__slug', conjoined=True
     )
 
     class Meta:
         model = Recipe
         fields = ('author', 'is_favorited', 'is_in_shopping_cart', 'tags')
 
-    def filter_tags(self, queryset, name, value):
-        if value:
-            recipe_ids = (
-                RecipeTag.objects.filter(
-                    tag__in=value).values_list('recipe_id', flat=True)
-            )
-            return queryset.filter(id__in=recipe_ids)
-        return queryset

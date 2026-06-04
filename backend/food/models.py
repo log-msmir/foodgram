@@ -1,9 +1,10 @@
+import string
+import random
+
 from django.db import models
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth import get_user_model
-from django.utils.translation import gettext_lazy as _
-from pytils.translit import slugify
 
 
 User = get_user_model()
@@ -26,13 +27,18 @@ class Recipe(models.Model):
         verbose_name='Описание'
     )
     cooking_time = models.PositiveSmallIntegerField(
-        validators=(MinValueValidator(1),), verbose_name='Время приготовления'
+        validators=(
+            MinValueValidator(settings.COOKING_TIME_MIN_VALUE),
+            MaxValueValidator(settings.COOKING_TIME_MAX_VALUE),
+        ),
+        verbose_name='Время приготовления'
     )
     created_at = models.DateTimeField(
         auto_now_add=True, verbose_name='Дата создания'
     )
     short_link = models.CharField(
-        max_length=22, null=True, blank=True, verbose_name='Короткая ссылка'
+        max_length=settings.SHORT_LINK_MAX_LENGTH, null=True, blank=True,
+        verbose_name='Короткая ссылка'
     )
 
     class Meta:
@@ -41,24 +47,24 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name
+    
+    def generate_short_link(self):
+        short_link = ''.join(
+            random.choice(string.ascii_letters + string.digits) for _ in
+            range(settings.SHORT_LINK_MAX_LENGTH)
+        )
+        if Recipe.objects.filter(short_link=short_link).exists():
+            return self.generate_short_link()
+        return short_link
+
+    def save(self, *args, **kwargs):
+        if not self.short_link:
+            self.short_link = self.generate_short_link()
+        super().save(*args, **kwargs)
 
 
 class Ingredient(models.Model):
     """Модель ингредиента."""
-
-    class MeasurementUnit(models.TextChoices):
-        GRAM = 'г', _('Грамм')
-        KILOGRAM = 'кг', _('Килограм')
-        MILLILITER = 'мл', ('Миллилитр')
-        LITER = 'л', _('Литр')
-        PIECES = 'шт.', _('Штуки')
-        TEASPOON = 'ст. л.', _('Чайная ложка')
-        DROP = 'капля', _('Капля')
-        PIECE = 'кусок', _('Кусок')
-        POT = 'банка', _('Банка')
-        HANDFUL = 'горсть', _('Горсть')
-        TWIG = 'веточка', _('Веточка')
-        BREAD = 'батон', _('Батон')
 
     name = models.CharField(
         max_length=settings.INGREDIENT_NAME_MAX_LENGTH,
@@ -66,7 +72,6 @@ class Ingredient(models.Model):
     )
     measurement_unit = models.CharField(
         max_length=settings.MEASUREMENT_UNIT_MAX_LENGTH,
-        choices=MeasurementUnit,
         verbose_name='Единица измерения'
     )
 
@@ -95,8 +100,12 @@ class RecipeIngredient(models.Model):
         Ingredient, on_delete=models.CASCADE, related_name='recipes',
         verbose_name='Ингредиент'
     )
-    amount = models.PositiveIntegerField(
-        verbose_name='Количество', validators=(MinValueValidator(1),)
+    amount = models.PositiveSmallIntegerField(
+        verbose_name='Количество',
+        validators=(
+            MinValueValidator(settings.INGREDIENT_AMOUNT_MIN_VALUE),
+            MaxValueValidator(settings.INGREDIENT_AMOUNT_MAX_VALUE)
+        )
     )
 
     class Meta:
@@ -129,11 +138,6 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
-
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.name)
-        super().save(*args, **kwargs)
 
 
 class RecipeTag(models.Model):

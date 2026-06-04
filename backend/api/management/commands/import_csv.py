@@ -48,53 +48,63 @@ class Command(BaseCommand):
         self.stdout.write('✅ Users')
 
     def import_ingredients(self, path):
+        ingredients = []
         with open(f'{path}/ingredients.csv', encoding='utf-8') as file:
             for row in csv.DictReader(file):
-                data = {
-                    'id': row.get('id'),
-                    'name': row.get('name'),
-                    'measurement_unit': row.get('measurement_unit')
-                }
-                Ingredient.objects.get_or_create(**data)
+                ingredients.append(
+                    Ingredient(
+                        id=row.get('id'),
+                        name=row.get('name'),
+                        measurement_unit=row.get('measurement_unit')
+                    )
+                )
+        Ingredient.objects.bulk_create(ingredients)
         self.stdout.write('✅ Ingredients')
 
     def import_recipes(self, path):
+        recipes = []
         with open(f'{path}/recipes.csv', encoding='utf-8') as file:
             for row in csv.DictReader(file):
-                data = {
-                    'id': row.get('id'),
-                    'author_id': row.get('author'),
-                    'name': row.get('name'),
-                    'text': row.get('text'),
-                    'cooking_time': row.get('cooking_time')
-                }
-                Recipe.objects.get_or_create(**data)
+                recipes.append(
+                    Recipe(
+                        id=row.get('id'),
+                        author_id=row.get('author'),
+                        name=row.get('name'),
+                        text=row.get('text'),
+                        cooking_time=row.get('cooking_time')
+                    )
+                )
+        Recipe.objects.bulk_create(recipes)
         self.stdout.write('✅ Recipes')
 
     def import_recipeingredients(self, path):
+        data = []
         with open(f'{path}/recipe-ingredients.csv', encoding='utf-8') as file:
             for row in csv.DictReader(file):
-                data = {
-                    'recipe_id': row.get('recipe_id'),
-                    'ingredient_id': row.get('ingredient_id'),
-                    'amount': row.get('amount'),
-                }
-                RecipeIngredient.objects.get_or_create(**data)
+                data.append(
+                    RecipeIngredient(
+                        recipe_id=row.get('recipe_id'),
+                        ingredient_id=row.get('ingredient_id'),
+                        amount=row.get('amount'),
+                    )
+                )
+        RecipeIngredient.objects.bulk_create(data)
         self.stdout.write('✅ RecipeIngredient')
 
     def create_tags(self):
-        for tag in self.TAGS:
-            Tag.objects.get_or_create(name=tag)
+        tags = [Tag(name=tag) for tag in self.TAGS]
+        Tag.objects.bulk_create(tags)
         self.stdout.write('✅ Tags')
 
     def match_tags_with_recipes(self):
         tags = list(Tag.objects.all())
         recipes = list(Recipe.objects.all())
+        data = []
         for _ in range(len(recipes) - 1):
-            try:
-                RecipeTag.objects.create(
+            data.append(
+                RecipeTag(
                     recipe=random.choice(recipes), tag=random.choice(tags)
                 )
-            finally:
-                continue
+            )
+        RecipeTag.objects.bulk_create(data, ignore_conflicts=True)
         self.stdout.write('✅ Match tags with recipes')

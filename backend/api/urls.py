@@ -1,8 +1,9 @@
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from food import views as food_views
-from users import views as user_views
+from api.food import views as food_views
+from api.users import views as user_views
+
 
 router = SimpleRouter()
 router.register(

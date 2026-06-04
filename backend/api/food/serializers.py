@@ -1,8 +1,9 @@
-from rest_framework import serializers
 from django.db import transaction
+from drf_extra_fields.fields import Base64ImageField
+from rest_framework import serializers
 
-from .models import Ingredient, Recipe, RecipeIngredient, RecipeTag, Tag
-from core.fields import Base64ImageField
+from food.models import Ingredient, Recipe, RecipeIngredient, RecipeTag, Tag
+import api.users.serializers as users_serializers
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -39,22 +40,10 @@ class RecipeIngredientSerializer(serializers.ModelSerializer):
         fields = ('id', 'name', 'measurement_unit', 'amount')
 
 
-class RecipeTagSerializer(serializers.ModelSerializer):
-    """Сериализатор промежуточной таблицы для рецептов и тегов."""
-
-    id = serializers.IntegerField(source='tag.id')
-    name = serializers.CharField(source='tag.name')
-    slug = serializers.CharField(source='tag.slug')
-
-    class Meta:
-        model = RecipeTag
-        fields = ('id', 'name', 'slug')
-
-
 class RecipeDetailSerializer(serializers.ModelSerializer):
     """Сериализатор развернутой информации по рецептам."""
 
-    tags = RecipeTagSerializer(many=True)
+    tags = serializers.SerializerMethodField()
     author = serializers.SerializerMethodField()
     ingredients = RecipeIngredientSerializer(many=True)
     is_favorited = serializers.BooleanField(read_only=True)
@@ -67,10 +56,16 @@ class RecipeDetailSerializer(serializers.ModelSerializer):
             'is_in_shopping_cart', 'name', 'image', 'text', 'cooking_time'
         )
 
-    def get_author(self, obj):
-        from users.serializers import UserSerializer
-        return UserSerializer(obj.author, context=self.context).data
+    def get_tags(self, obj):
+        tags = Tag.objects.filter(recipes__recipe=obj)
+        return TagSerializer(tags, many=True).data
 
+    def get_author(self, obj):
+        return (
+            users_serializers.UserSerializer(
+                obj.author, context=self.context
+            ).data
+        )
 
 class RecipeCompactSerializer(serializers.ModelSerializer):
     """Сериализатор сжатой информации по рецептам."""
@@ -103,6 +98,13 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         serializer_data['is_in_shopping_cart'] = False
         return serializer_data
 
+    def validate_image(self, value):
+        if not value:
+            raise serializers.ValidationError(
+                'Поле является обязательным'
+            )
+        return value
+
     def validate(self, data):
         data = super().validate(data)
         ingredients = data.get('ingredients')
@@ -128,24 +130,31 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
                 {'tags': 'Обнаружены дубликаты тегов в запросе'}
             )
         return data
+    
+    def add_tags(self, instance, tags, update=False):
+        if update:
+            RecipeTag.objects.filter(recipe_id=instance.pk).delete()
+        RecipeTag.objects.bulk_create(
+            [RecipeTag(recipe=instance, tag=tag) for tag in tags]
+        )
+
+    def add_ingredients(self, instance, ingredients, update=False):
+        if update:
+            RecipeIngredient.objects.filter(recipe_id=instance.pk).delete()
+        RecipeIngredient.objects.bulk_create(
+            [RecipeIngredient(
+                recipe=instance,
+                ingredient=item['ingredient'],
+                amount=item['amount']) for item in ingredients]
+        )
 
     @transaction.atomic
     def create(self, validated_data):
         tags = validated_data.pop('tags', [])
         ingredients = validated_data.pop('ingredients', [])
         recipe = Recipe.objects.create(**validated_data)
-        if tags:
-            RecipeTag.objects.bulk_create(
-                [RecipeTag(recipe=recipe, tag=tag) for tag in tags]
-            )
-        if ingredients:
-            RecipeIngredient.objects.bulk_create(
-                [RecipeIngredient(
-                    recipe=recipe,
-                    ingredient=item['ingredient'],
-                    amount=item['amount']
-                ) for item in ingredients]
-            )
+        self.add_tags(recipe, tags)
+        self.add_ingredients(recipe, ingredients)
         return recipe
 
     @transaction.atomic
@@ -153,21 +162,7 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
         if tags:
-            RecipeTag.objects.filter(recipe_id=instance.pk).delete()
-            RecipeTag.objects.bulk_create(
-                [RecipeTag(recipe=instance, tag=tag) for tag in tags]
-            )
+            self.add_tags(instance, tags, update=True)
         if ingredients:
-            RecipeIngredient.objects.filter(recipe_id=instance.pk).delete()
-            RecipeIngredient.objects.bulk_create(
-                [RecipeIngredient(
-                    recipe=instance,
-                    ingredient=item['ingredient'],
-                    amount=item['amount']
-                ) for item in ingredients]
-            )
-        for field, data in validated_data.items():
-            if data is not None:
-                instance.field = data
-        instance.save()
-        return instance
+            self.add_ingredients(instance, ingredients, update=True)
+        return super().update(instance, validated_data)

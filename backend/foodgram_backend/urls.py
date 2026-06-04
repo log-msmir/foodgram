@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
 
-from food.views import RecipeShortLinkView
+from api.food.views import RecipeShortLinkView
 
 urlpatterns = [
     path('admin/', admin.site.urls),

@@ -30,8 +30,7 @@ INSTALLED_APPS = [
     'django_filters',
     'api.apps.ApiConfig',
     'users.apps.UsersConfig',
-    'food.apps.FoodConfig',
-    'core.apps.CoreConfig',
+    'food.apps.FoodConfig'
 ]
 
 MIDDLEWARE = [
@@ -107,7 +106,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = 'users.User'
 
-RESERVED_NAMES = ('me',)
 EMAIL_MAX_LENGTH = 254
 USERNAME_MAX_LENGTH = 150
 FIRST_NAME_MAX_LENGTH = 150
@@ -116,6 +114,11 @@ INGREDIENT_NAME_MAX_LENGTH = 128
 MEASUREMENT_UNIT_MAX_LENGTH = 64
 TAG_NAME_MAX_LENGTH = TAG_SLUG_MAX_LENGTH = 32
 RECIPE_NAME_MAX_LENGTH = 256
+COOKING_TIME_MIN_VALUE = 1
+COOKING_TIME_MAX_VALUE = 32000
+SHORT_LINK_MAX_LENGTH = 5
+INGREDIENT_AMOUNT_MIN_VALUE = 1
+INGREDIENT_AMOUNT_MAX_VALUE = 32000
 
 
 REST_FRAMEWORK = {
@@ -134,13 +137,22 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 DJOSER = {
+    'SERIALIZERS': {
+        'user': 'api.users.serializers.UserSerializer',
+        'current_user': 'api.users.serializers.UserSerializer',
+    },
+    'PERMISSIONS': {
+        'user': ['rest_framework.permissions.AllowAny'],
+        'user_list': ['rest_framework.permissions.AllowAny'],
+    },
     'LOGIN_FIELD': 'email',
+    'HIDE_USERS': False,
 }
 
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_TRUSTED_ORIGINS = [
-    'https://duckfoodgram.duckdns.org',
-    'https://www.duckfoodgram.duckdns.org/',
+    os.getenv('HTTPS_PROJECT_HOST', 'https://localhost.ru'),
+    os.getenv('HTTPS_WWW_PROJECT_HOST', 'https://www.localhost.ru'),
 ]

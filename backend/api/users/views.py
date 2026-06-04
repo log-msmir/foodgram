@@ -1,56 +1,42 @@
 from django import http
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Exists, F, Prefetch, Sum
+from django.db.models import Exists, F, Prefetch, Sum
 from django.shortcuts import get_object_or_404
 from django.template.loader import render_to_string
 from django.utils.encoding import escape_uri_path
-from rest_framework import viewsets, mixins, status, serializers
+from djoser.views import UserViewSet as DjoserUserViewSet
+from rest_framework import status, serializers
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.serializers import ValidationError
 from rest_framework.views import APIView
 import weasyprint
 
-from .models import Subscription, Favourite, ShoppingCart
+from users.models import Subscription, Favourite, ShoppingCart
 from food.models import Recipe, Ingredient
 from .serializers import (
-    UserSerializer, UserAvatarSerializer, PasswordChangeSerializer,
-    UserRegistrationSerializer, UserSubscriptionSerializer,
+    UserSubscriptionSerializer, SubscriptionSerializer, FavoriteSerializer,
+    ShoppingCartSerializer, UserAvatarSerializer
 )
-from food.serializers import RecipeCompactSerializer
-from core.pagination import PageNumberPaginationWithLimit
+from api.pagination import PageNumberPaginationWithLimit
 
 User = get_user_model()
 
 
-class UserViewSet(
-    mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin,
-    viewsets.GenericViewSet,
-):
+class UserViewSet(DjoserUserViewSet):
     """Вьюсет для работы с пользователями."""
 
     queryset = User.objects.all()
     http_method_names = ('get', 'post', 'put', 'delete')
     pagination_class = PageNumberPaginationWithLimit
 
-    def get_serializer_class(self):
-        if self.action == 'me_avatar':
-            return UserAvatarSerializer
-        elif self.action == 'set_password':
-            return PasswordChangeSerializer
-        elif self.action == 'create':
-            return UserRegistrationSerializer
-        return UserSerializer
-
     @action(
         detail=False,
         methods=['get'],
         permission_classes=[IsAuthenticated],
     )
-    def me(self, request):
-        serializer = self.get_serializer(request.user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    def me(self, request, *args, **kwargs):
+        return super().me(request, *args, **kwargs)
 
     @action(
         detail=False,
@@ -59,7 +45,7 @@ class UserViewSet(
         permission_classes=[IsAuthenticated]
     )
     def me_avatar(self, request):
-        serializer = self.get_serializer(request.user, data=request.data)
+        serializer = UserAvatarSerializer(request.user, data=request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -69,19 +55,6 @@ class UserViewSet(
         user = request.user
         user.avatar = ''
         user.save()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-    @action(
-        detail=False,
-        methods=['post'],
-        permission_classes=[IsAuthenticated]
-    )
-    def set_password(self, request):
-        serializer = self.get_serializer(
-            request.user, data=request.data, context={'request': request}
-        )
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -103,7 +76,7 @@ class UserSubscribeAPIView(APIView):
                     Subscription.objects.filter(
                         follower=self.request.user, following=F('following')
                     )),
-                recipes_count=Count('recipes'))
+            )
             .prefetch_related(
                 Prefetch(
                     'recipes',
@@ -125,35 +98,25 @@ class UserSubscribeAPIView(APIView):
         return paginator.get_paginated_response(serializer.data)
 
     def post(self, request, id):
-        follower, following = request.user, self.get_following_user()
-        if follower == following:
-            raise ValidationError('Вы не можете подписываться на самого себя')
-        if (
-            Subscription.objects.filter(follower=follower, following=following)
-            .exists()
-        ):
-            raise ValidationError(f'Вы уже подписаны на: {following}')
-
-        Subscription.objects.create(
-            follower=follower, following=following
+        serializer = SubscriptionSerializer(
+            data={
+                'follower': request.user.pk,
+                'following': self.get_following_user().pk
+            },
+            context={
+                'request': request
+            }
         )
-        serializer = UserSubscriptionSerializer(
-            self.get_queryset(), context={'request': request}
-        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, id):
-        try:
-            subscription = (
-                Subscription.objects.get(
-                    follower=request.user, following=self.get_following_user()
-                )
-            )
-            subscription.delete()
-        except Subscription.DoesNotExist:
-            raise serializers.ValidationError(
-                'Подписки не существует'
-            )
+        deleted, _ = Subscription.objects.filter(
+            follower=request.user, following=self.get_following_user()
+        ).delete()
+        if not deleted:
+            raise serializers.ValidationError('Подписки не существует')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -167,31 +130,20 @@ class UserFavouriteAPIView(APIView):
         return get_object_or_404(Recipe, pk=self.kwargs['id'])
 
     def post(self, request, id):
-        favorite_recipe, created = Favourite.objects.get_or_create(
-            user=request.user, recipe=self.get_recipe()
+        serializer = FavoriteSerializer(
+            data={'user': request.user.pk, 'recipe': self.get_recipe().pk},
+            context={'request': request}
         )
-        if not created:
-            raise serializers.ValidationError(
-                f'Рецепт: {id} - ранее был добавлен в избранное'
-            )
-        return Response(
-            RecipeCompactSerializer(
-                favorite_recipe.recipe, context={'request': request}
-            ).data,
-            status=status.HTTP_201_CREATED)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, id):
-        try:
-            favorite_recipe = (
-                Favourite.objects.get(
-                    user=request.user, recipe=self.get_recipe()
-                )
-            )
-            favorite_recipe.delete()
-        except Favourite.DoesNotExist:
-            raise serializers.ValidationError(
-                'Рецепта нет в избранном'
-            )
+        deleted, _ = Favourite.objects.filter(
+            user=request.user, recipe=self.get_recipe()
+        ).delete()
+        if not deleted:
+            raise serializers.ValidationError('Рецепта нет в избранном')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -223,28 +175,18 @@ class ShoppingCartAPIView(APIView):
         return response
 
     def post(self, request, id):
-        cart, created = ShoppingCart.objects.get_or_create(
-            user=request.user, recipe=self.get_recipe()
+        serializer = ShoppingCartSerializer(
+            data={'user':request.user.pk, 'recipe': self.get_recipe().pk},
+            context={'request': request}
         )
-        if not created:
-            raise serializers.ValidationError(
-                f'Рецепт: {id} - ранее был добавлен в корзину'
-            )
-        return Response(
-            RecipeCompactSerializer(
-                cart.recipe, context={'request': request}
-            ).data,
-            status=status.HTTP_201_CREATED
-        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, id):
-        try:
-            recipe_in_cart = ShoppingCart.objects.get(
-                user=self.request.user, recipe=self.get_recipe()
-            )
-            recipe_in_cart.delete()
-        except ShoppingCart.DoesNotExist:
-            raise serializers.ValidationError(
-                'Рецепта нет в корзине'
-            )
+        deleted, _ = ShoppingCart.objects.filter(
+            user=self.request.user, recipe=self.get_recipe()
+        ).delete()
+        if not deleted:
+            raise serializers.ValidationError('Рецепта нет в корзине')
         return Response(status=status.HTTP_204_NO_CONTENT)
