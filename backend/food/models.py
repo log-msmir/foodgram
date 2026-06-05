@@ -49,7 +49,7 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.name
-    
+
     def save(self, *args, **kwargs):
         if not self.short_link:
             self.short_link = self.generate_short_link()

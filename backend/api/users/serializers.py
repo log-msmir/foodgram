@@ -136,7 +136,6 @@ class ShoppingCartSerializer(serializers.ModelSerializer):
             )
         return data
 
-
     def to_representation(self, instance):
         return food_serializers.RecipeCompactSerializer(
             instance.recipe, context=self.context
