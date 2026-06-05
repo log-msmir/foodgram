@@ -5,6 +5,7 @@ from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.contrib.auth import get_user_model
+from django.urls import reverse
 
 
 User = get_user_model()
@@ -44,23 +45,32 @@ class Recipe(models.Model):
     class Meta:
         verbose_name = 'Рецепт'
         verbose_name_plural = 'Рецепты'
+        ordering = ('-created_at', 'name', 'cooking_time')
 
     def __str__(self):
         return self.name
-
-    def generate_short_link(self):
-        short_link = ''.join(
-            random.choice(string.ascii_letters + string.digits) for _ in
-            range(settings.SHORT_LINK_MAX_LENGTH)
-        )
-        if Recipe.objects.filter(short_link=short_link).exists():
-            return self.generate_short_link()
-        return short_link
-
+    
     def save(self, *args, **kwargs):
         if not self.short_link:
             self.short_link = self.generate_short_link()
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse('recipes-detail', kwargs={'pk': self.pk})
+
+    def generate_short_link(self):
+        generated = False
+        active_short_links = Recipe.objects.all().values_list(
+            'short_link', flat=True
+        )
+        while not generated:
+            short_link = ''.join(
+                random.choice(string.ascii_letters + string.digits) for _ in
+                range(settings.SHORT_LINK_MAX_LENGTH)
+            )
+            if short_link not in active_short_links:
+                generated = True
+        return short_link
 
 
 class Ingredient(models.Model):
@@ -78,6 +88,7 @@ class Ingredient(models.Model):
     class Meta:
         verbose_name = 'Ингредиент'
         verbose_name_plural = 'Ингредиенты'
+        ordering = ('-pk', 'name')
         constraints = [
             models.UniqueConstraint(
                 fields=('name', 'measurement_unit'),
@@ -109,6 +120,9 @@ class RecipeIngredient(models.Model):
     )
 
     class Meta:
+        verbose_name = 'Рецепт и ингредиент'
+        verbose_name_plural = 'Рецепты и ингредиенты'
+        ordering = ('-pk', 'amount')
         constraints = [
             models.UniqueConstraint(
                 fields=('recipe', 'ingredient'),
@@ -135,6 +149,7 @@ class Tag(models.Model):
     class Meta:
         verbose_name = 'Тег'
         verbose_name_plural = 'Теги'
+        ordering = ('-pk', 'name')
 
     def __str__(self):
         return self.name
@@ -153,9 +168,15 @@ class RecipeTag(models.Model):
     )
 
     class Meta:
+        verbose_name = 'Рецепт и тег'
+        verbose_name_plural = 'Рецепты и теги'
+        ordering = ('-pk', 'recipe_id')
         constraints = [
             models.UniqueConstraint(
                 fields=('recipe', 'tag'),
                 name='%(app_label)s_%(class)s_unique_recipe_and_tag'
             ),
         ]
+
+    def __str__(self):
+        return f'{self.recipe.name} - {self.tag.name}'

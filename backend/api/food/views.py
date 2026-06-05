@@ -9,7 +9,6 @@ from rest_framework import status, viewsets
 from rest_framework.response import Response
 from rest_framework.decorators import action
 
-
 from food.models import Ingredient, Recipe, RecipeIngredient, RecipeTag, Tag
 from users.models import Favourite, ShoppingCart
 from .serializers import (

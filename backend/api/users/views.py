@@ -65,7 +65,7 @@ class UserSubscribeAPIView(APIView):
     http_method_names = ('get', 'post', 'delete')
     pagination_class = PageNumberPaginationWithLimit
 
-    def get_following_user(self):
+    def get_object(self):
         return get_object_or_404(User, id=self.kwargs['id'])
 
     def get_queryset(self):
@@ -86,7 +86,7 @@ class UserSubscribeAPIView(APIView):
             )
         )
         if self.kwargs.get('id') is not None:
-            return queryset.get(following__following=self.get_following_user())
+            return queryset.get(following__following=self.get_object())
         return queryset
 
     def get(self, request):
@@ -101,7 +101,7 @@ class UserSubscribeAPIView(APIView):
         serializer = SubscriptionSerializer(
             data={
                 'follower': request.user.pk,
-                'following': self.get_following_user().pk
+                'following': self.get_object().pk
             },
             context={
                 'request': request
@@ -113,7 +113,7 @@ class UserSubscribeAPIView(APIView):
 
     def delete(self, request, id):
         deleted, _ = Subscription.objects.filter(
-            follower=request.user, following=self.get_following_user()
+            follower=request.user, following=self.get_object()
         ).delete()
         if not deleted:
             raise serializers.ValidationError('Подписки не существует')
@@ -126,21 +126,23 @@ class UserFavouriteAPIView(APIView):
     permission_classes = (IsAuthenticated,)
     http_method_names = ('post', 'delete')
 
-    def get_recipe(self):
+    def get_object(self):
         return get_object_or_404(Recipe, pk=self.kwargs['id'])
 
     def post(self, request, id):
         serializer = FavoriteSerializer(
-            data={'user': request.user.pk, 'recipe': self.get_recipe().pk},
+            data={'user': request.user.pk, 'recipe': self.get_object().pk},
             context={'request': request}
         )
+        # Передается для формирования полных url изображений по ТЗ.
+        # могу изменить на метод филды, но это выглядит более корректным
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, id):
         deleted, _ = Favourite.objects.filter(
-            user=request.user, recipe=self.get_recipe()
+            user=request.user, recipe=self.get_object()
         ).delete()
         if not deleted:
             raise serializers.ValidationError('Рецепта нет в избранном')
@@ -153,7 +155,7 @@ class ShoppingCartAPIView(APIView):
     permission_classes = (IsAuthenticated,)
     http_method_names = ('get', 'post', 'delete')
 
-    def get_recipe(self):
+    def get_object(self):
         return get_object_or_404(Recipe, pk=self.kwargs['id'])
 
     def get(self, request):
@@ -176,7 +178,7 @@ class ShoppingCartAPIView(APIView):
 
     def post(self, request, id):
         serializer = ShoppingCartSerializer(
-            data={'user': request.user.pk, 'recipe': self.get_recipe().pk},
+            data={'user': request.user.pk, 'recipe': self.get_object().pk},
             context={'request': request}
         )
         serializer.is_valid(raise_exception=True)
@@ -185,7 +187,7 @@ class ShoppingCartAPIView(APIView):
 
     def delete(self, request, id):
         deleted, _ = ShoppingCart.objects.filter(
-            user=self.request.user, recipe=self.get_recipe()
+            user=self.request.user, recipe=self.get_object()
         ).delete()
         if not deleted:
             raise serializers.ValidationError('Рецепта нет в корзине')

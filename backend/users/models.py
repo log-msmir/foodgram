@@ -26,7 +26,7 @@ class User(AbstractUser):
     class Meta:
         verbose_name = 'Пользователь'
         verbose_name_plural = 'Пользователи'
-        ordering = ('-id',)
+        ordering = ('-pk', 'email', 'first_name', 'last_name')
 
     def __str__(self):
         return self.username
@@ -47,7 +47,7 @@ class Subscription(models.Model):
     class Meta:
         verbose_name = 'Подписка'
         verbose_name_plural = 'Подписки'
-        ordering = ('-id',)
+        ordering = ('-pk', 'follower_id')
         constraints = [
             models.UniqueConstraint(
                 fields=('follower', 'following'),
@@ -80,7 +80,7 @@ class Favourite(models.Model):
     class Meta:
         verbose_name = 'Избранное'
         verbose_name_plural = 'Избранные'
-        ordering = ('-id',)
+        ordering = ('-pk', 'user_id')
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'recipe'),
@@ -107,7 +107,7 @@ class ShoppingCart(models.Model):
     class Meta:
         verbose_name = 'Список покупок'
         verbose_name_plural = 'Списки покупок'
-        ordering = ('-id',)
+        ordering = ('-pk', 'user_id')
         constraints = [
             models.UniqueConstraint(
                 fields=('user', 'recipe'),

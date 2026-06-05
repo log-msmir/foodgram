@@ -48,6 +48,7 @@ class UserSubscriptionSerializer(UserSerializer):
 
     class Meta:
         model = User
+        # В ТЗ другой порядок строк, который ломает наследование
         fields = (
             'email', 'id', 'username', 'first_name', 'last_name',
             'is_subscribed', 'recipes', 'recipes_count', 'avatar'
@@ -92,15 +93,9 @@ class SubscriptionSerializer(serializers.ModelSerializer):
             )
         return data
 
-    def save(self, **kwargs):
-        return Subscription.objects.create(
-            follower=self.validated_data.get('follower'),
-            following=self.validated_data.get('following'),
-        )
-
     def to_representation(self, instance):
         return UserSubscriptionSerializer(
-            instance['following'],
+            instance.following,
             context=self.context
         ).data
 
@@ -119,15 +114,9 @@ class FavoriteSerializer(serializers.ModelSerializer):
             )
         return data
 
-    def save(self, **kwargs):
-        return Favourite.objects.create(
-            user=self.validated_data.get('user'),
-            recipe=self.validated_data.get('recipe')
-        )
-
     def to_representation(self, instance):
         return food_serializers.RecipeCompactSerializer(
-            instance['recipe'], context=self.context
+            instance.recipe, context=self.context
         ).data
 
 
@@ -147,13 +136,8 @@ class ShoppingCartSerializer(serializers.ModelSerializer):
             )
         return data
 
-    def save(self, **kwargs):
-        return ShoppingCart.objects.create(
-            user=self.validated_data.get('user'),
-            recipe=self.validated_data.get('recipe')
-        )
 
     def to_representation(self, instance):
         return food_serializers.RecipeCompactSerializer(
-            instance['recipe'], context=self.context
+            instance.recipe, context=self.context
         ).data

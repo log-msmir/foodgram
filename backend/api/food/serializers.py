@@ -162,8 +162,6 @@ class RecipeWriteSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
-        if tags:
-            self.add_tags(instance, tags, update=True)
-        if ingredients:
-            self.add_ingredients(instance, ingredients, update=True)
+        self.add_tags(instance, tags, update=True)
+        self.add_ingredients(instance, ingredients, update=True)
         return super().update(instance, validated_data)
