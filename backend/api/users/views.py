@@ -134,8 +134,6 @@ class UserFavouriteAPIView(APIView):
             data={'user': request.user.pk, 'recipe': self.get_object().pk},
             context={'request': request}
         )
-        # Передается для формирования полных url изображений по ТЗ.
-        # могу изменить на метод филды, но это выглядит более корректным
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)

@@ -59,17 +59,16 @@ class Recipe(models.Model):
         return reverse('recipes-detail', kwargs={'pk': self.pk})
 
     def generate_short_link(self):
-        generated = False
         active_short_links = Recipe.objects.all().values_list(
             'short_link', flat=True
         )
-        while not generated:
+        while True:
             short_link = ''.join(
                 random.choice(string.ascii_letters + string.digits) for _ in
                 range(settings.SHORT_LINK_MAX_LENGTH)
             )
             if short_link not in active_short_links:
-                generated = True
+                break
         return short_link
 
 

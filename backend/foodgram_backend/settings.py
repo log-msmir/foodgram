@@ -153,6 +153,6 @@ CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_TRUSTED_ORIGINS = [
-    os.getenv('HTTPS_PROJECT_HOST', 'https://localhost.ru'),
-    os.getenv('HTTPS_WWW_PROJECT_HOST', 'https://www.localhost.ru'),
+    os.getenv('HTTPS_PROJECT_HOST', 'http://localhost.ru'),
+    os.getenv('HTTPS_WWW_PROJECT_HOST', 'http://www.localhost.ru'),
 ]
